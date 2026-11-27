@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Vlna Radio</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,7 +45,19 @@ body {
   font: 15px/1.45 var(--body);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  /* feel like an app: no text selection or long-press callouts on controls */
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
 }
+/* no double-tap zoom, no rubber-band bounce revealing blank space */
+html, body, button, input, select, summary, label, li, a { touch-action: manipulation; }
+html, body { overscroll-behavior: none; }
+input, .field { -webkit-user-select: text; user-select: text; }
+/* pressed feedback, since phones have no hover */
+.row-main, .icon-btn, .play, .btn, .chip, .tab, .sleep { transition: transform .12s ease, opacity .12s ease, background-color .12s ease; }
+.row-main:active { opacity: .55; }
+.icon-btn:active, .play:active, .btn:active, .chip:active, .sleep:active { transform: scale(.92); }
+.tab:active { opacity: .6; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
@@ -116,7 +128,7 @@ main { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 }
 .row.playing .row-name { color: var(--accent); }
 .icon-btn {
-  width: 40px; height: 40px; flex: none; border-radius: 50%;
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
   border: 0; background: none; color: var(--muted); display: grid; place-items: center;
 }
 .icon-btn svg { width: 22px; height: 22px; }
@@ -235,7 +247,7 @@ details.add summary::-webkit-details-marker { display: none; }
       </div>
       <button class="play" id="play" aria-label="Play" disabled></button>
     </div>
-    <div class="player-tools">
+    <div class="player-tools" id="player-tools">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><path d="M11 5 6 9H2v6h4l5 4V5z"/></svg>
       <input class="vol" id="vol" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
       <button class="sleep" id="sleep" type="button">Sleep timer: off</button>
@@ -442,6 +454,16 @@ const vol = $("vol");
 vol.value = store.get("vlna.vol", 1);
 audio.volume = +vol.value;
 vol.addEventListener("input", () => { audio.volume = +vol.value; store.set("vlna.vol", +vol.value); });
+// iPhone ignores in-app volume (it only uses the side buttons), so hide the slider there.
+(() => {
+  const a = new Audio(); a.volume = 0.5;
+  if (a.volume !== 0.5) {
+    vol.hidden = true; vol.previousElementSibling.style.display = "none";
+    $("player-tools").style.justifyContent = "flex-end";
+  }
+})();
+// Block pinch-zoom too (iOS Safari ignores user-scalable=no on its own).
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
 // Lock screen and headphone controls
 function updateMediaSession() {
@@ -525,7 +547,7 @@ $("fav-list").addEventListener("click", e => {
   const btn = e.target.closest("button"); if (!btn) return;
   const id = btn.closest(".row").dataset.id;
   const s = favs.find(f => f.id === id); if (!s) return;
-  if (btn.dataset.act === "play") playStation(s);
+  if (btn.dataset.act === "play") { current && current.id === s.id ? togglePlay() : playStation(s); }
   if (btn.dataset.act === "remove") {
     if (btn.dataset.confirm) { favs = favs.filter(f => f.id !== id); saveFavs(); renderFavs(); }
     else { btn.dataset.confirm = "1"; btn.style.color = "var(--live)"; btn.setAttribute("aria-label", "Tap again to remove"); setTimeout(() => { if (btn.isConnected) { delete btn.dataset.confirm; btn.style.color = ""; } }, 2500); }
@@ -535,7 +557,7 @@ $("results").addEventListener("click", e => {
   const btn = e.target.closest("button"); if (!btn) return;
   const id = btn.closest(".row").dataset.id;
   const s = results.find(r => r.id === id); if (!s) return;
-  if (btn.dataset.act === "play") playStation(s);
+  if (btn.dataset.act === "play") { current && current.id === s.id ? togglePlay() : playStation(s); }
   if (btn.dataset.act === "fav") {
     const i = favs.findIndex(f => f.id === s.id || f.url === s.url);
     if (i >= 0) favs.splice(i, 1); else favs.push({ ...s });
