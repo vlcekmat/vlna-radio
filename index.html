@@ -39,7 +39,10 @@
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+/* The app fills the screen and never scrolls as a whole: header and player stay put,
+   only the station lists scroll. */
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; }
 body {
   background: var(--bg); color: var(--fg);
   font: 15px/1.45 var(--body);
@@ -69,7 +72,7 @@ button { cursor: pointer; }
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 header.top {
-  position: sticky; top: 0; z-index: 5;
+  flex: none; z-index: 5;
   background: var(--bg);
   padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
 }
@@ -98,7 +101,17 @@ h1 span { color: var(--accent); }
   content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: var(--accent);
 }
 
-main { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+#view-mine, #view-find { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scroller {
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain; padding-bottom: 16px;
+  /* let rows run under a soft fade instead of a hard cut at the edges */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%);
+}
+.scroller > .list { padding-top: 2px; }
+#view-find .search, #view-find .section-label { flex: none; }
 .section-label {
   font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
   margin: 20px 0 8px;
@@ -162,7 +175,7 @@ details.add summary::-webkit-details-marker { display: none; }
 
 /* Now playing */
 .player {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  flex: none; z-index: 10;
   background: var(--surface); border-top: 1px solid var(--line);
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); padding-top: 10px;
 }
@@ -208,6 +221,7 @@ details.add summary::-webkit-details-marker { display: none; }
 
 <main class="wrap">
   <section id="view-mine">
+   <div class="scroller" id="mine-scroll">
     <ul class="list" id="fav-list"></ul>
     <details class="add">
       <summary>+ Add a station by stream link</summary>
@@ -217,6 +231,7 @@ details.add summary::-webkit-details-marker { display: none; }
         <button class="btn primary" type="submit">Add station</button>
       </form>
     </details>
+   </div>
   </section>
 
   <section id="view-find" hidden>
@@ -232,8 +247,10 @@ details.add summary::-webkit-details-marker { display: none; }
       </div>
     </form>
     <div class="section-label" id="results-label">Most listened in Czechia</div>
-    <ul class="list" id="results"></ul>
-    <div class="note" id="results-note" hidden></div>
+    <div class="scroller" id="find-scroll">
+      <ul class="list" id="results"></ul>
+      <div class="note" id="results-note" hidden></div>
+    </div>
   </section>
 </main>
 
@@ -598,6 +615,7 @@ async function runSearch() {
     : `Most listened ${cc ? "in " + countryName(cc) : "worldwide"}`;
   $("results").innerHTML = "";
   const note = $("results-note");
+  $("find-scroll").scrollTop = 0;
   note.hidden = false; note.textContent = "Searching…";
   try {
     const data = await api("/json/stations/search", params);
@@ -622,7 +640,7 @@ function showTab(which) {
   $("view-mine").hidden = which !== "mine";
   $("view-find").hidden = which !== "find";
   if (which === "find" && !searched) { searched = true; runSearch(); }
-  window.scrollTo(0, 0);
+  $("mine-scroll").scrollTop = 0;
 }
 $("tab-mine").addEventListener("click", () => showTab("mine"));
 $("tab-find").addEventListener("click", () => showTab("find"));
