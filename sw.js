@@ -1,6 +1,6 @@
 // Keeps the app's own files on the phone so it opens instantly.
 // Radio streams and directory searches always go to the network.
-const CACHE = "vlna-v4";
+const CACHE = "vlna-1.0.0";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

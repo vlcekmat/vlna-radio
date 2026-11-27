@@ -113,6 +113,7 @@ main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: colum
 }
 .scroller > .list { padding-top: 2px; }
 /* always slightly taller than the scroller, so iOS bounces the list instead of the page */
+.version { color: var(--muted); font-size: 12px; text-align: center; margin: 24px 0 8px; font-variant-numeric: tabular-nums; }
 .scroll-inner { min-height: calc(100% + 2px); }
 #view-find .search, #view-find .section-label { flex: none; }
 .section-label {
@@ -234,6 +235,7 @@ details.add summary::-webkit-details-marker { display: none; }
         <button class="btn primary" type="submit">Add station</button>
       </form>
     </details>
+    <p class="version" id="version"></p>
    </div></div>
   </section>
 
@@ -280,6 +282,9 @@ details.add summary::-webkit-details-marker { display: none; }
 <script>
 (() => {
 "use strict";
+
+const VERSION = "1.0.0";
+document.getElementById("version").textContent = "Vlna v" + VERSION;
 
 const ICONS = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
