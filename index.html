@@ -42,6 +42,7 @@
 /* The app fills the screen and never scrolls as a whole: header and player stay put,
    only the station lists scroll. */
 html, body { margin: 0; height: 100%; overflow: hidden; }
+body { position: fixed; inset: 0; }
 body { display: flex; flex-direction: column; }
 body {
   background: var(--bg); color: var(--fg);
@@ -111,6 +112,8 @@ main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: colum
           mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%);
 }
 .scroller > .list { padding-top: 2px; }
+/* always slightly taller than the scroller, so iOS bounces the list instead of the page */
+.scroll-inner { min-height: calc(100% + 2px); }
 #view-find .search, #view-find .section-label { flex: none; }
 .section-label {
   font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
@@ -221,7 +224,7 @@ details.add summary::-webkit-details-marker { display: none; }
 
 <main class="wrap">
   <section id="view-mine">
-   <div class="scroller" id="mine-scroll">
+   <div class="scroller" id="mine-scroll"><div class="scroll-inner">
     <ul class="list" id="fav-list"></ul>
     <details class="add">
       <summary>+ Add a station by stream link</summary>
@@ -231,7 +234,7 @@ details.add summary::-webkit-details-marker { display: none; }
         <button class="btn primary" type="submit">Add station</button>
       </form>
     </details>
-   </div>
+   </div></div>
   </section>
 
   <section id="view-find" hidden>
@@ -247,10 +250,10 @@ details.add summary::-webkit-details-marker { display: none; }
       </div>
     </form>
     <div class="section-label" id="results-label">Most listened in Czechia</div>
-    <div class="scroller" id="find-scroll">
+    <div class="scroller" id="find-scroll"><div class="scroll-inner">
       <ul class="list" id="results"></ul>
       <div class="note" id="results-note" hidden></div>
-    </div>
+    </div></div>
   </section>
 </main>
 
@@ -479,6 +482,19 @@ vol.addEventListener("input", () => { audio.volume = +vol.value; store.set("vlna
     $("player-tools").style.justifyContent = "flex-end";
   }
 })();
+// Keep iOS from dragging the whole app around:
+// swipes outside a list do nothing, and a list sitting at its very top or bottom
+// is nudged 1px inward, so the swipe moves the list instead of the page.
+document.addEventListener("touchmove", e => {
+  if (!e.target.closest(".scroller, input[type=range]")) e.preventDefault();
+}, { passive: false });
+document.querySelectorAll(".scroller").forEach(el => {
+  el.addEventListener("touchstart", () => {
+    const max = el.scrollHeight - el.clientHeight;
+    if (el.scrollTop <= 0) el.scrollTop = 1;
+    else if (el.scrollTop >= max) el.scrollTop = max - 1;
+  }, { passive: true });
+});
 // Block pinch-zoom too (iOS Safari ignores user-scalable=no on its own).
 ["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
